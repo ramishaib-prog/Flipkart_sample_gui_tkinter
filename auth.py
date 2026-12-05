@@ -8,7 +8,9 @@ import hashlib
 import hmac
 import json
 import os
+import math
 import secrets
+import time
 
 from validation import is_valid_email, validate_new_password
 
@@ -96,3 +98,56 @@ class UserStore:
         if record is None:
             return False
         return verify_password(password, record)
+
+
+class LoginAttemptTracker:
+    """Locks an email address for a short time after too many failed logins.
+
+    Lockouts are kept in memory only, so they reset when the app is closed.
+    The clock can be replaced in tests so no one has to wait for real time.
+    """
+
+    def __init__(self, max_attempts=3, lockout_seconds=30, clock=time.monotonic):
+        self.max_attempts = max_attempts
+        self.lockout_seconds = lockout_seconds
+        self._clock = clock
+        self._failures = {}      # email -> number of failed attempts
+        self._locked_until = {}  # email -> clock time when the lock ends
+
+    def _expire_old_lock(self, key):
+        locked_until = self._locked_until.get(key)
+        if locked_until is not None and self._clock() >= locked_until:
+            del self._locked_until[key]
+            self._failures.pop(key, None)
+
+    def lockout_remaining(self, email):
+        """Whole seconds left on the lockout for `email` (0 if not locked)."""
+        key = normalize_email(email)
+        self._expire_old_lock(key)
+        locked_until = self._locked_until.get(key)
+        if locked_until is None:
+            return 0
+        return max(1, math.ceil(locked_until - self._clock()))
+
+    def attempts_left(self, email):
+        key = normalize_email(email)
+        self._expire_old_lock(key)
+        return max(0, self.max_attempts - self._failures.get(key, 0))
+
+    def record_failure(self, email):
+        """Count a failed attempt. Returns True if this failure locked the account."""
+        key = normalize_email(email)
+        self._expire_old_lock(key)
+        if key in self._locked_until:
+            return True
+        self._failures[key] = self._failures.get(key, 0) + 1
+        if self._failures[key] >= self.max_attempts:
+            self._locked_until[key] = self._clock() + self.lockout_seconds
+            return True
+        return False
+
+    def record_success(self, email):
+        """Forget earlier failures after a successful login."""
+        key = normalize_email(email)
+        self._failures.pop(key, None)
+        self._locked_until.pop(key, None)
