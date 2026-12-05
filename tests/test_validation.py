@@ -1,6 +1,6 @@
 import unittest
 
-from validation import is_valid_email, validate_login_fields
+from validation import is_valid_email, validate_login_fields, validate_new_password
 
 
 class IsValidEmailTests(unittest.TestCase):
@@ -32,6 +32,23 @@ class ValidateLoginFieldsTests(unittest.TestCase):
     def test_malformed_email(self):
         self.assertEqual(validate_login_fields("not-an-email", "pw"),
                          "Please enter a valid email address.")
+
+
+class ValidateNewPasswordTests(unittest.TestCase):
+    def test_good_password(self):
+        self.assertIsNone(validate_new_password("hunter22!"))
+
+    def test_too_short(self):
+        self.assertIn("at least 8", validate_new_password("abc123"))
+
+    def test_needs_a_number(self):
+        self.assertIn("letter and one number", validate_new_password("onlyletters"))
+
+    def test_needs_a_letter(self):
+        self.assertIn("letter and one number", validate_new_password("12345678"))
+
+    def test_none_is_rejected(self):
+        self.assertIsNotNone(validate_new_password(None))
 
 
 if __name__ == "__main__":
