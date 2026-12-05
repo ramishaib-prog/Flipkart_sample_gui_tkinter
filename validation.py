@@ -25,3 +25,18 @@ def validate_login_fields(email, password):
     if not is_valid_email(email.strip()):
         return "Please enter a valid email address."
     return None
+
+
+MIN_PASSWORD_LENGTH = 8
+
+
+def validate_new_password(password):
+    """Check a password chosen at registration.
+
+    Returns a user-friendly error message, or None if the password is acceptable.
+    """
+    if len(password or "") < MIN_PASSWORD_LENGTH:
+        return f"Password must be at least {MIN_PASSWORD_LENGTH} characters long."
+    if not any(c.isalpha() for c in password) or not any(c.isdigit() for c in password):
+        return "Password must include at least one letter and one number."
+    return None
