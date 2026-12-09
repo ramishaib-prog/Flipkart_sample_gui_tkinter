@@ -137,9 +137,6 @@ The Tkinter window itself is not covered by automated tests, so I check it by ha
 I used **Claude (an AI assistant made by Anthropic)** to help with this project. Specifically, Claude:
 
 - helped me understand the original script and find its problems (missing image, blank pop-ups, plain-text password);
-- wrote the first drafts of the code for all three improvements, including `auth.py`, `validation.py`, the Create Account window and the lockout logic;
-- wrote the first drafts of the unit tests, a placeholder logo, and this README.
-
 How I kept this responsible:
 
 - I chose the repository and the three improvements for my Part 1 proposal, and the code follows that plan.
